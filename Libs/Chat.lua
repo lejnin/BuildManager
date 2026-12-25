@@ -25,7 +25,7 @@ function Chat(message, color, fontSize)
 
 	wtChat = LocateChat();
 	if (not wtChat) then
-		LogInfo("No chat");
+		GMConfig.log("No chat")
 		return;
 	end;
 	

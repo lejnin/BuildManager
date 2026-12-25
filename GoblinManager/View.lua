@@ -237,12 +237,12 @@ local function syncPriority()
         if mainForm:GetPriority() ~= target then
             previousPriority = before
             mainForm:SetPriority(target)
-            common.LogInfo("GoblinManager","GM storage priority: "..bank..", BM "..before.." -> "..mainForm:GetPriority())
+            GMConfig.log("GM storage priority: "..bank..", BM "..before.." -> "..mainForm:GetPriority())
         end
     elseif previousPriority then
         mainForm:SetPriority(previousPriority)
         previousPriority = nil
-        common.LogInfo("GoblinManager","GM priority restored: "..mainForm:GetPriority())
+        GMConfig.log("GM priority restored: "..mainForm:GetPriority())
     end
 end
 local function detachBox()

@@ -1,9 +1,7 @@
--- BuildManager v22.6, goblin window. The standard BM menu owns BuildsTable.
+-- BuildManager v22.7, goblin window. The standard BM menu owns BuildsTable.
 local ui, now = GMView, common.GetLocalDateTimeMs
 local s, nearby = {}, {}
-local function log(text)
-    common.LogInfo("GoblinManager",text)
-end
+local log = GMConfig.log
 local function message(title,detail,action)
     s.status, s.detail, s.action = title, detail, action
     if title then log(title) end
@@ -172,14 +170,14 @@ local function restore(p,index,last,elapsed)
         ok,done=pcall(GMAuto.matches,p.build)
     end
     if s.pending~=p then return true end
-    local stamp = " #"..index.." +"..elapsed.."ms"
+    local stamp = GMConfig.debug and (" #"..index.." +"..elapsed.."ms")
     if ok and done then
-        log("GM panel restored: "..p.name..stamp..(reason and " Х "..reason or ""))
+        if stamp then log("GM panel restored: "..p.name..stamp..(reason and " Х "..reason or "")) end
         if p.native and not GMAuto.has(p.build) then GMAuto.watch(p.build) end
         finish("Ѕилд и панель восстановлены",reason)
         return true
     end
-    log("GM panel pending: "..p.name..stamp.." "..tostring(reason or "layout"))
+    if stamp then log("GM panel pending: "..p.name..stamp.." "..tostring(reason or "layout")) end
     if last then
         stage(p,"match",60)
         p.fallback = true
@@ -244,9 +242,9 @@ local function interaction()
     if not p or p.stage ~= "opening" then return end
     if not ready(p) or speaker() ~= p.npc then finish("–азговор с гоблином прерван") return end
     local cue = GMNpc.cue(p.build and GMNpc.resetCue or GMNpc.skillCue)
-    if cue == nil then
+    if GMConfig.debug and cue == nil then
         for i, entry in pairs(avatar.GetInteractorNextCues() or {}) do
-            if entry.name then common.LogInfo("GoblinManager", "GM cue "..i, entry.name) end
+            if entry.name then log("GM cue "..i, entry.name) end
         end
     end
     if p.build then
@@ -289,7 +287,7 @@ local function sharing()
     local p = s.pending
     local data, err = GMSkills.refresh()
     if data then s.skills, s.sp, s.replaced = data, 1, nil end
-    common.LogInfo("GoblinManager", "GM skills: "..(data and #data.list or "unavailable"))
+    log("GM skills: "..(data and #data.list or "unavailable"))
     if not p or p.stage ~= "sharing" then
         if not p then message(err or "—писок способностей обновлЄн") end
         return
@@ -448,7 +446,8 @@ local function renamed(p)
     findGoblin()
 end
 local function slash(p)
-    local command = userMods.FromWString(p.text):lower()
+    local command = userMods.FromWString(p.text):lower():gsub("%s+", " "):gsub(" $", "")
+    if GMConfig.command(command) then return end
     if command ~= "/goblin" and command ~= "/goblin reset" then return end
     if not s.id or not avatar.IsExist() then start() end
     if not s.id then return end
@@ -477,4 +476,4 @@ common.RegisterEventHandler(sharing,"EVENT_REMORT_ABILITY_SHARING_REQUEST")
 common.RegisterEventHandler(talents,"EVENT_TALENTS_CHANGED")
 common.RegisterEventHandler(slash,"EVENT_UNKNOWN_SLASH_COMMAND")
 start()
-log("BM + GM 22.6 ready")
+log("BM + GM 22.7 ready")

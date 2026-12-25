@@ -332,8 +332,8 @@ local function restore(build, allowPartial, finalPass, guard)
                         skipped[i]=true
                         inactive[#inactive+1]=tostring(i+1)
                     else
-                        if finalPass~=false and common.LogInfo then
-                            common.LogInfo("GoblinManager","GM slot "..(i+1).." "..key:sub(1,1)..
+                        if finalPass~=false and GMConfig.debug then
+                            GMConfig.log("GM slot "..(i+1).." "..key:sub(1,1)..
                                 (entry==false and " ambiguous" or " unavailable"))
                         end
                         skip(i)

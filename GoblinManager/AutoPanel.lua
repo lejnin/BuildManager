@@ -57,7 +57,7 @@ local function capture(layout)
     local holder = {class=avatar.GetClass(),binding_ng=layout}
     local ok, reason = GMPanel.capture(holder)
     if not ok or not holder.gmPanel then
-        common.LogInfo("GoblinManager", "GM capture skipped", tostring(reason))
+        GMConfig.log("GM capture skipped", tostring(reason))
         return
     end
     return holder.gmPanel
@@ -75,11 +75,12 @@ local function remember(map)
     end
     rows[#rows+1] = map
     userMods.SetAvatarConfigSection(section,rows)
+    if not GMConfig.debug then return end
     local preserved = {}
     for i,key in pairs(map.slots) do
         if key:sub(1,1) == "?" then preserved[#preserved+1] = (i+1).."="..key end
     end
-    common.LogInfo("GoblinManager","GM saved action slots: "..map.filled..", preserved: "..table.concat(preserved,", "))
+    GMConfig.log("GM saved action slots: "..map.filled..", preserved: "..table.concat(preserved,", "))
 end
 local function currentLayout()
     local face = avatar.GetActiveBuild()
@@ -100,7 +101,7 @@ end
 function GMAuto.onSave(build)
     -- An optional capture failure must never interfere with a normal BM save.
     local ok, reason = pcall(function() remember(capture(build.binding_ng)) end)
-    if not ok then common.LogInfo("GoblinManager","GM capture error",tostring(reason)) end
+    if not ok then GMConfig.log("GM capture error",tostring(reason)) end
 end
 function GMAuto.watch(build)
     if not avatar.IsExist() then return end
@@ -208,7 +209,7 @@ local function tick()
         local ok, err = pcall(checkCapture)
         if not ok then
             watch=nil
-            common.LogInfo("GoblinManager","GM capture error",tostring(err))
+            GMConfig.log("GM capture error",tostring(err))
         end
     end
 end
