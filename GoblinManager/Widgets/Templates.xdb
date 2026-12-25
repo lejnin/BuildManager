@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<UIRelatedWidgets><items>
+  <Item><name>Window</name><widget href="Window.(WidgetPanel).xdb" /></Item>
+  <Item><name>Label</name><widget href="Label.(WidgetTextView).xdb" /></Item>
+  <Item><name>Button</name><widget href="Button.(WidgetButton).xdb" /></Item>
+  <Item><name>Block</name><widget href="Block.(WidgetPanel).xdb" /></Item>
+</items></UIRelatedWidgets>

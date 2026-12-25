@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<WidgetPanel>
+  <Name>Block</Name>
+  <Visible>false</Visible>
+  <TransparentInput>true</TransparentInput>
+  <BackLayer href="Solid.(WidgetLayerSimpleTexture).xdb" />
+  <Placement>
+    <X><Size>1</Size></X>
+    <Y><Size>1</Size></Y>
+  </Placement>
+</WidgetPanel>

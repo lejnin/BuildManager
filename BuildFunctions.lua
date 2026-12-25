@@ -182,6 +182,7 @@ end
 common.RegisterEventHandler( AddPanelCompatibility, "ADD_PANEL_ANSWER_BUILD" )
 
 function SaveCurrentBuild( name )
+	GMAuto.cancel()
 	local build = {}
 	build.name = name
 	build.class =  clTable[avatar.GetClass()]
@@ -195,6 +196,7 @@ function SaveCurrentBuild( name )
 end
 
 function UpdateBuild( index )
+	GMAuto.cancel()
 	BuildsTable[ index ].class = clTable[avatar.GetClass()]
 	SaveBaseTalents( BuildsTable[ index ] )
 	SaveFieldTalents( BuildsTable[ index ] )
@@ -210,6 +212,7 @@ function LoadBuild( build )
 end
 
 function LearnBuild( build, needNextStep )
+	GMAuto.cancel()
 	Chat(" ")
 	Chat(Localization:GetText( "startLearn" ))
 	LoadStartTime = common.GetLocalDateTimeMs()
@@ -228,14 +231,7 @@ function LearnBuild( build, needNextStep )
 	if learnedTalentsCount <= freeTalents and learnedFieldsCount <= freeRubies and
 		(learnedTalentsCount > 0 or learnedFieldsCount > 0) then
 		-- Wait until skills get learned, then bind the keys.
-		local function OnTalentsLoaded()
-			if needNextStep then 
-				LoadKeyBinding( build, false )
-			end
-			common.UnRegisterEventHandler( OnTalentsLoaded, "EVENT_TALENTS_CHANGED" )
-		end
-
-		common.RegisterEventHandler( OnTalentsLoaded, "EVENT_TALENTS_CHANGED" ) 
+		if needNextStep then GMAuto.await(build) end
 		avatar.ApplyStoredTalents()
 		if needNextStep then
 			Chat(FinalLoadMessage)
@@ -252,6 +248,7 @@ function LearnBuild( build, needNextStep )
 end
 
 function DeleteBuild( index )
+	GMAuto.cancel()
 	table.remove( BuildsTable, index )
 	SaveBuildsTable()
 end
@@ -442,6 +439,7 @@ function SaveKeyBinding( build )
 	
 	if avatar.SaveActionPanel then
 		build.binding_ng = avatar.SaveActionPanel( avatar.GetClass(), avatar.GetActiveBuild() )
+		GMAuto.onSave(build)
 	else
 		local actionsCount = avatar.GetMaxActionCount()
 		for i = 0, actionsCount - 1 do
@@ -520,20 +518,33 @@ end
 
 function LoadKeyBinding( build, isMouseReaction )
 	if object.IsInCombat(avatar.GetId()) then
-		LoadErrorMessages[IN_COMBAT_NOW] = Localization:GetText("inFight")
+		Chat(Localization:GetText("inFight"), "LogColorRed", 16)
 		return
 	end
 	
-	if avatar.LoadActionPanel and build.binding_ng then
+	if isMouseReaction then GMAuto.cancel() end
+	local data = build.binding_ng
+	if avatar.LoadActionPanel and ((type(data) == "string" and data ~= "") or
+		(type(data) == "table" and next(data) ~= nil and avatar.GetClass() == "WARLOCK")) then
 		if isMouseReaction then
 			Chat(Localization:GetText("startKeyBinding"))
 		else
-			LoadErrorMessages[NOT_MOUSE_REACTION] = Localization:GetText("clickAgain")
+			if GMAuto.queue(build) then return end
+			Chat(Localization:GetText("clickAgain"))
 			return
 		end
 		--This method is only allowed in the mouse reaction
 		avatar.LoadActionPanel( avatar.GetClass(), avatar.GetActiveBuild(), build.binding_ng )
+		GMAuto.watch(build)
 	else
+		-- A link imported without a panel must never clear the current one.
+		local saved = false
+		if type(build.binding) ~= "table" then return end
+		for i = 0, math.min(avatar.GetMaxActionCount(), 101) - 1 do
+			local action = build.binding[i]
+			if type(action) == "table" and action.type and action.name then saved = true break end
+		end
+		if not saved then return end
 		Chat(Localization:GetText("startKeyBinding"))
 		-- Collect objects that can be bound to the action panel. If an item isn't in the player's
 		-- inventory anymore it won't get bound, but there seems to be no way of locating it.

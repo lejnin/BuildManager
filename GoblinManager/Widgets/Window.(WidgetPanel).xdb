@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<WidgetPanel>
+  <Name>Window</Name>
+  <Priority>3950</Priority>
+  <Placement>
+    <X><Align>WIDGET_ALIGN_LOW</Align><Pos>54</Pos><Size>398</Size></X>
+    <Y><Align>WIDGET_ALIGN_LOW</Align><Pos>180</Pos><Size>384</Size></Y>
+  </Placement>
+  <BackLayer href="Surface.(WidgetLayerSimpleTexture).xdb" />
+  <Visible>false</Visible>
+  <PickChildrenOnly>false</PickChildrenOnly>
+</WidgetPanel>

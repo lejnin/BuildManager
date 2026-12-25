@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<WidgetLayerSimpleTexture>
+  <Color>0xff39746f</Color>
+  <BlendEffect>BLEND_EFFECT_ALPHABLND</BlendEffect>
+  <Scaling>true</Scaling>
+</WidgetLayerSimpleTexture>

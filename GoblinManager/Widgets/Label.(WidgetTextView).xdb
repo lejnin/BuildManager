@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<WidgetTextView>
+  <Name>Label</Name>
+  <Priority>5</Priority>
+  <Visible>false</Visible>
+  <TransparentInput>true</TransparentInput>
+  <Placement>
+    <X><Size>100</Size></X>
+    <Y><Size>24</Size></Y>
+  </Placement>
+  <FormatFileRef href="Label.txt" />
+  <TextStyle><Align>ALIGNY_MIDDLE</Align><wrapText>false</wrapText></TextStyle>
+</WidgetTextView>

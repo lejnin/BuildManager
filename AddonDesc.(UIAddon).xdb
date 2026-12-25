@@ -8,9 +8,9 @@
 		<sourceLink href="link.txt"/>
 		<supportLink href="link.txt"/>
 		<author>AnT</author>
-		<version>22</version>
+		<version>22.6</version>
 		<apiVersion>-1</apiVersion>
-		<buildTime>1796564492</buildTime>
+		<buildTime>1798230042</buildTime>
 		<useCommonScripts>false</useCommonScripts>
 	</userAddonInfo>
 	<AutoStart>true</AutoStart>
@@ -22,6 +22,14 @@
 		<Item href="BuildFunctions.lua"/>
 		<Item href="ImportExport.lua"/>
 		<Item href="Script.lua"/>
+		<Item href="GoblinManager/Npc.lua"/>
+		<Item href="GoblinManager/BuildCheck.lua"/>
+		<Item href="GoblinManager/Learn.lua"/>
+		<Item href="GoblinManager/Skills.lua"/>
+		<Item href="GoblinManager/Panel.lua"/>
+		<Item href="GoblinManager/AutoPanel.lua"/>
+		<Item href="GoblinManager/View.lua"/>
+		<Item href="GoblinManager/Main.lua"/>
 	</ScriptFileRefs>
 	<Form href="MainForm.(WidgetForm).xdb#xpointer(/WidgetForm)"/>
 	<textsGroups>
@@ -43,8 +51,20 @@
 		</Item>
 	</textsGroups>
 	<addon_name>BuildManager</addon_name>
-	<addon_date>1796564492</addon_date>
+	<addon_date>1798230042</addon_date>
 	<addon_link>https://alloder.pro/files/file/117-buildmanager/</addon_link>
 	<localizedNameFileRef href="name.txt"/>
 	<localizedDescFileRef href="desc.txt"/>
+	<texturesGroups>
+		<Item>
+			<groupName>GoblinSelection</groupName>
+			<textures href="GoblinManager/Widgets/Marks.(UIRelatedTextures).xdb"/>
+		</Item>
+	</texturesGroups>
+	<widgetGroups>
+		<Item>
+			<groupName>GoblinManager</groupName>
+			<widgets href="GoblinManager/Widgets/Templates.xdb"/>
+		</Item>
+	</widgetGroups>
 </UIAddon>

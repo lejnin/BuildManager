@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<UIRelatedTextures>
+  <Items>
+    <Item><name>Equipped</name><textureItem href="Equipped.(UITextureElement).xdb#xpointer(/UITextureElement)" /></Item>
+    <Item><name>Replace</name><textureItem href="Replace.(UITextureElement).xdb#xpointer(/UITextureElement)" /></Item>
+  </Items>
+</UIRelatedTextures>
