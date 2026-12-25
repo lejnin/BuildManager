@@ -1,11 +1,20 @@
+Global( "LastAoPanelParams", nil )
 
+local ShowInSimpleListOnlyMyClass = true
+local ListInClassMode = false
 local ListButton = mainForm:GetChildChecked( "ListButton", true )
+ListButton:SetVal("button_label", userMods.ToWString( ListInClassMode and "Bc" or "B" )) 
+
+local menuGlobal = nil
+
+local MainMenuDesc = mainForm:GetChildChecked( "SaveBuildTemplate", false ):GetWidgetDesc()
+local WikiLinkDesc = mainForm:GetChildChecked( "WikiLinkEdit", false ):GetWidgetDesc()
 
 ----------------------------------------------------------------------------------------------------
 -- AddonManager support
 
 function onMemUsageRequest( params )
-	userMods.SendEvent( "U_EVENT_ADDON_MEM_USAGE_RESPONSE",
+	common.SendEvent( "U_EVENT_ADDON_MEM_USAGE_RESPONSE",
 		{ sender = common.GetAddonName(), memUsage = gcinfo() } )
 end
 
@@ -23,7 +32,7 @@ end
 
 function onInfoRequest( params )
 	if params.target == common.GetAddonName() then
-		userMods.SendEvent( "SCRIPT_ADDON_INFO_RESPONSE", {
+		common.SendEvent( "SCRIPT_ADDON_INFO_RESPONSE", {
 			sender = params.target,
 			desc = "",
 			showDNDButton = true,
@@ -40,9 +49,9 @@ local IsAOPanelEnabled = GetConfig( "EnableAOPanel" ) or GetConfig( "EnableAOPan
 
 function onAOPanelStart( params )
 	if IsAOPanelEnabled then
-		local SetVal = { val = userMods.ToWString( "B" ) }
+		local SetVal = { val = userMods.ToWString( ListInClassMode and "Bc" or "B" ) }
 		local params = { header = SetVal, ptype = "button", size = 32 }
-		userMods.SendEvent( "AOPANEL_SEND_ADDON",
+		common.SendEvent( "AOPANEL_SEND_ADDON",
 			{ name = common.GetAddonName(), sysName = common.GetAddonName(), param = params } )
 
 		ListButton:Show( false )
@@ -51,12 +60,32 @@ end
 
 function onAOPanelLeftClick( params )
 	if params.sender == common.GetAddonName() then
-		onShowList()
+		LastAoPanelParams = params
+		onShowList(LastAoPanelParams)
+	else
+		hideMainMenu()
 	end
 end
 
+function onAOPanelRightClick( params )
+	if params.sender == common.GetAddonName() then
+		local SetVal = { val = userMods.ToWString( ListInClassMode and "B" or "Bc" )}
+		common.SendEvent( "AOPANEL_UPDATE_ADDON", { sysName = common.GetAddonName(), header = SetVal } )
+		ListInClassMode = not ListInClassMode
+		SaveListMode(ListInClassMode)
+		hideMainMenu()
+	end
+end
+
+function RightClick(param)
+	ListButton:SetVal("button_label", userMods.ToWString( ListInClassMode and "B" or "Bc" )) 
+	ListInClassMode = not ListInClassMode
+	SaveListMode(ListInClassMode)
+	hideMainMenu()
+end
+
 function onAOPanelChange( params )
-	if params.unloading and params.name == "UserAddon/AOPanelMod" then
+	if params.state == ADDON_STATE_NOT_LOADED and string.find(params.name, "AOPanel") then
 		ListButton:Show( true )
 	end
 end
@@ -171,47 +200,32 @@ end
 
 ----------------------------------------------------------------------------------------------------
 
-function GetLocalizedText()
-	local localization = options.GetOptionsByCustomType( "interface_option_localization" )
-	local text = nil
-	if localization then
-		for _, id in pairs(localization) do
-			local info = options.GetOptionInfo( id )
-			if info.values and info.baseIndex then
-				local locName = userMods.FromWString( info.values[info.baseIndex].name )
-				text = common.GetAddonRelatedTextGroup( locName )
-			end
-		end
-	end
-	return text or common.GetAddonRelatedTextGroup( "eng" )
-end
 
 local BuildsMenu = nil
-local Localization = GetLocalizedText()
+local ClassMenu = nil
 
 function onSaveBuild( params )
 	local wtEdit = params.widget:GetParent():GetChildChecked( "BuildNameEdit", true )
 	local text = userMods.FromWString( wtEdit:GetText() )
 
 	if text ~= "" then
-		if string.find( text, "allodswiki.ru/" ) then
+		if string.find( text, "http" ) then
 			local build = ImportBuild( text )
 			if build then
 				LoadBuild( build )
 			end
-			onShowList()
+			onShowList(LastAoPanelParams)
 		else
 			SaveCurrentBuild( text )
-			onShowList()
-			onShowList()
+			onShowList(LastAoPanelParams)
+			onShowList(LastAoPanelParams)
 		end
 	end
 end
 
-function createLinkEdit( build )
-	local desc = mainForm:GetChildChecked( "WikiLinkEdit", false ):GetWidgetDesc()
-	local linkEdit = mainForm:CreateWidgetByDesc( desc )
-	linkEdit:SetText( userMods.ToWString( ExportBuild( build ) ) )
+function createLinkEdit( aParent, aBuild, aClass )
+	local linkEdit = aParent:CreateChildByDesc( WikiLinkDesc )
+	linkEdit:SetText( userMods.ToWString( ExportBuild( aBuild, aClass ) ) )
 	return linkEdit
 end
 
@@ -223,44 +237,91 @@ function getBuildIndex( build )
 	end
 end
 
+function getBuildIndexByClass( aBuild )
+	local cnt = 1
+	for _, currBuild in ipairs( BuildsTable ) do
+		if aBuild.class == currBuild.class then 
+			if currBuild == aBuild then
+				return cnt
+			end
+			cnt = cnt + 1
+		end
+	end
+end
+
+function hideMainMenu()
+	if ClassMenu and ClassMenu:IsValid() then
+		DestroyMenu( ClassMenu )
+		ClassMenu = nil 
+	end
+end
+
+function CreateSubMenu(ClassName)
+	local SubMenu = {}
+	
+	for i, v in ipairs( BuildsTable ) do
+		local build = BuildsTable[i]
+		if ClassName == nil or v.class == clTable[ClassName] then
+			local MenuName = v.name 
+			table.insert( SubMenu, {
+				name = userMods.ToWString( MenuName ),
+				isDNDEnabled = true,
+				onActivate = function() LoadBuild( build ) hideMainMenu() end,
+				buildIndex = build,
+				submenu = {
+					{ name = Localization:GetText( "learn" ),
+						onActivate = function(wdg) LearnBuild( build, false ) return true end },
+					{ name = Localization:GetText( "bindToPanel" ),
+						onActivate = function(wdg) LoadKeyBinding( build, true ) hideMainMenu() end },
+					{ name = Localization:GetText( "rename" ),
+						onActivate = function(wdg) onRenameBuild( build ) end },
+					{ name = Localization:GetText( "delete" ),
+						onActivate = function(wdg) DeleteBuild( getBuildIndex( build ) ); onShowList(LastAoPanelParams); onShowList(LastAoPanelParams) end },
+					{ name = Localization:GetText( "update" ),
+						onActivate = function(wdg) UpdateBuild( getBuildIndex( build ) ) end },
+					{ name = Localization:GetText( "link" ),
+						submenu = { { createWidget = function(aParent) return createLinkEdit( aParent, build, v.class ) end } } },
+				}
+			})
+		end
+	end
+	return SubMenu
+end
+
 function onShowList( params )
-	if DnD:IsDragging() then
+	if DnD.IsDragging() then
 		return
 	end
+	
+	menuGlobal = nil
 
-	if not BuildsMenu or not BuildsMenu:IsValid() then
+	if not ClassMenu or not ClassMenu:IsValid() then
 		local menu = {}
-		for i, v in ipairs( BuildsTable ) do
-			local build = BuildsTable[i]
-			menu[i] = {
-				name = userMods.ToWString( v.name ),
-				onActivate = function() LoadBuild( build ) end,
-				submenu = {
-					{ name = Localization:GetText( "rename" ),
-						onActivate = function() onRenameBuild( build ) end },
-					{ name = Localization:GetText( "delete" ),
-						onActivate = function() DeleteBuild( getBuildIndex( build ) ); onShowList(); onShowList() end },
-					{ name = Localization:GetText( "update" ),
-						onActivate = function() UpdateBuild( getBuildIndex( build ) ) end },
-					{ name = Localization:GetText( "link" ),
-						submenu = { { createWidget = function() return createLinkEdit( build ) end } } },
-				}
-			}
+		
+		if ListInClassMode then
+			for i, v in pairs( clTable ) do
+				local SubMenus = CreateSubMenu(i)
+			 	if table.getn(SubMenus) > 0 then table.insert( menu, { name = userMods.ToWString(v),submenu = SubMenus} ) end
+			end		
+		else
+			menu = CreateSubMenu(ShowInSimpleListOnlyMyClass and avatar.GetClass() or nil)
 		end
-		local desc = mainForm:GetChildChecked( "SaveBuildTemplate", false ):GetWidgetDesc()
-		table.insert( menu, { createWidget = function() return mainForm:CreateWidgetByDesc( desc ) end } )
+
+		table.insert( menu, { createWidget = function(aParent) return aParent:CreateChildByDesc( MainMenuDesc ) end } )
 
 		if ListButton:IsVisible() then
 			local pos = ListButton:GetPlacementPlain()
-			BuildsMenu = ShowMenu( { x = pos.posX, y = pos.posY + pos.sizeY }, menu )
+			ClassMenu = ShowMenu( { x = pos.posX, y = pos.posY + pos.sizeY }, menu )
 		else
-			BuildsMenu = ShowMenu( { x = 0, y = 32 }, menu )
+			ClassMenu = ShowMenu( { x = params and params.x or 0, y = 32 }, menu )
 		end
-		RegisterDnd()
-		BuildsMenu:GetChildChecked( "BuildNameEdit", true ):SetFocus( true )
+
+		ClassMenu:GetChildChecked( "BuildNameEdit", true ):SetFocus( true )
+		
+		menuGlobal = menu
+		
 	else
-		DestroyMenu( BuildsMenu )
-		BuildsMenu = nil
+		hideMainMenu()
 	end
 end
 
@@ -268,16 +329,22 @@ end
 -- Renaming
 
 local RenameBuildIndex = nil
+local RenameMenuIndex = nil
 
 function GetMenuItems()
-	local children = BuildsMenu:GetNamedChildren()
-	table.sort( children,
-		function( a, b )
-			if a:GetName() == "ItemEditTemplate" then return false end
-			if b:GetName() == "ItemEditTemplate" then return true end
-			return a:GetPlacementPlain().posY < b:GetPlacementPlain().posY
-		end )
-	return children
+	if ClassMenu then 
+		local children = ListInClassMode and (GetChildMenu(ClassMenu) and GetChildMenu(ClassMenu):GetNamedChildren() or {}) or ClassMenu:GetNamedChildren()
+		table.sort( children,
+			function( a, b )
+				if a:GetName() == "ItemEditTemplate" then return false end
+				if b:GetName() == "ItemEditTemplate" then return true end
+				return a:GetPlacementPlain().posY < b:GetPlacementPlain().posY
+			end )
+		return children
+	else
+		return nil
+	
+	end
 end
 
 function onRenameBuild( build )
@@ -286,39 +353,45 @@ function onRenameBuild( build )
 	end
 
 	RenameBuildIndex = getBuildIndex( build )
-
-	local item = GetMenuItems()[ RenameBuildIndex ]
+	RenameMenuIndex = (ShowInSimpleListOnlyMyClass or ListInClassMode) and getBuildIndexByClass(build) or RenameBuildIndex
+	local item = GetMenuItems()[ RenameMenuIndex ]
 	item:Show( false )
-
-	local edit = BuildsMenu:GetChildChecked( "ItemEditTemplate", false )
+	local menu = ListInClassMode and GetChildMenu(ClassMenu) or ClassMenu
+	local edit = menu:GetChildChecked( "ItemEditTemplate", false )
 	edit:SetText( userMods.ToWString( build.name ) )
 	edit:SetPlacementPlain( item:GetPlacementPlain() )
 	edit:Show( true )
 	edit:Enable( true )
 	edit:SetFocus( true )
-	BuildsMenu:GetChildChecked( "BuildNameEdit", true ):SetFocus( false )
+	ClassMenu:GetChildChecked( "BuildNameEdit", true ):SetFocus( false )
 end
 
 function onRenameCancel( params )
-	local item = GetMenuItems()[ RenameBuildIndex ]
+	local item = GetMenuItems()[ RenameMenuIndex ]
 	item:Show( true )
-
-	local edit = BuildsMenu:GetChildChecked( "ItemEditTemplate", false )
+	local menu = ListInClassMode and GetChildMenu(ClassMenu) or ClassMenu
+	local edit = menu:GetChildChecked( "ItemEditTemplate", false )
 	edit:Show( false )
 	edit:Enable( false )
 
-	BuildsMenu:GetChildChecked( "BuildNameEdit", true ):SetFocus( true )
+	ClassMenu:GetChildChecked( "BuildNameEdit", true ):SetFocus( true )
 	RenameBuildIndex = nil
+	RenameMenuIndex = nil
 end
 
 function onRenameAccept( params )
-	local edit = BuildsMenu:GetChildChecked( "ItemEditTemplate", false )
+	local menu = ListInClassMode and GetChildMenu(ClassMenu) or ClassMenu
+	if not menu:IsValid() then
+		return
+	end
+	local edit = menu:GetChildChecked( "ItemEditTemplate", false )
 	BuildsTable[ RenameBuildIndex ].name = userMods.FromWString( edit:GetText() )
 	SaveBuildsTable()
 	RenameBuildIndex = nil
+	RenameMenuIndex = nil
 
-	onShowList()
-	onShowList()
+	onShowList(LastAoPanelParams)
+	onShowList(LastAoPanelParams)
 end
 
 function onRenameFocus( params )
@@ -329,52 +402,104 @@ end
 
 ----------------------------------------------------------------------------------------------------
 -- DnD support
-
-local BaseDndId = 148754378
 local DraggedItem = nil
-local DragFrom = nil
-local DragTo = nil
+local SettingsIndexDragFrom = nil
+local SettingsIndexDragTo = nil
+local MenuIndexDragFrom = nil
+local MenuIndexDragTo = nil
 
 function IsDragging()
 	return DraggedItem ~= nil
 end
 
-function RegisterDnd()
-	local children = GetMenuItems()
-	for i, child in ipairs(children) do
-		local nameWidget = child:GetChildUnchecked( "CombinedItem", false )
-		if nameWidget then
-			mission.DNDRegister( nameWidget, BaseDndId + i, true )
+local function GetClassSubMenu(className)
+	for _, classMenu in pairs(menuGlobal) do
+		if classMenu.name == className then
+			return classMenu.submenu
 		end
 	end
 end
 
-function OnDndPick( params )
-	if BaseDndId <= params.srcId and params.srcId <= BaseDndId + table.getn(BuildsTable) then
-		DraggedItem = params.srcWidget:GetParent()
-
-		local children = GetMenuItems()
-		DragFrom = 1
-		while children[DragFrom]:GetInstanceId() ~= DraggedItem:GetInstanceId() do
-			DragFrom = DragFrom + 1
-			if DragFrom > table.getn(BuildsTable) then
-				return
+function GetAssociateWithMenuClassName(wdg)
+	if ListInClassMode then
+		local searchingID = wdg:GetInstanceId()
+		for _, classMenu in pairs(menuGlobal) do
+			for _, element in ipairs(classMenu.submenu) do
+				if element.wdgInstanceId == searchingID then
+					return classMenu.name
+				end
 			end
 		end
+	end
+end
 
+function GetAssociateWithMenuBuild(wdg)
+	local searchingID = wdg:GetInstanceId()
+	if not ListInClassMode then
+		for _, element in ipairs(menuGlobal) do
+			if element.wdgInstanceId == searchingID then
+				return element.buildIndex
+			end
+		end
+	else
+		for _, classMenu in pairs(menuGlobal) do
+			for _, element in ipairs(classMenu.submenu) do
+				if element.wdgInstanceId == searchingID then
+					return element.buildIndex
+				end
+			end
+		end
+	end
+end
+
+function GetAssociateWithMenuPosBuild(pos, className)
+	if not ListInClassMode then
+		return menuGlobal[pos].buildIndex
+	else
+		return GetClassSubMenu(className)[pos].buildIndex
+	end
+end
+
+function GetMenuBuildElementCnt(className)
+	if not ListInClassMode then
+		return table.getn(menuGlobal) - 1
+	else
+		return table.getn(GetClassSubMenu(className))
+	end
+end
+
+
+function OnDndPick( params )
+	if not IsMyMenuPicked(params.srcId) then
+		return
+	end
+	DraggedItem = params.srcWidget:GetParent()
+		
+	local children = GetMenuItems()
+	if children then
+		SettingsIndexDragFrom = getBuildIndex(GetAssociateWithMenuBuild(DraggedItem))
+
+		for i, w in ipairs( children ) do
+			if w:GetInstanceId() == DraggedItem:GetInstanceId() then
+				MenuIndexDragFrom = i
+			end
+		end
 		if RenameBuildIndex then
 			onRenameCancel()
 		end
 
 		common.RegisterEventHandler( OnDndDragTo, "EVENT_DND_DRAG_TO" )
 		common.RegisterEventHandler( OnDndEnd, "EVENT_DND_DROP_ATTEMPT" )
-		common.RegisterEventHandler( OnDndEnd, "EVENT_DND_DRAG_CANCELLED" )
-		mission.DNDConfirmPickAttempt()
+		common.RegisterEventHandler( OnDndCancelled, "EVENT_DND_DRAG_CANCELLED" )
+		DraggedItem:DNDConfirmPickAttempt()
 	end
 end
 
 function OnDndDragTo( params )
-	local posConverter = widgetsSystem:GetPosConverterParams()
+	if not DraggedItem then 
+		return
+	end
+	local posConverter = common.GetPosConverterParams()
 	local cursorY = params.posY * posConverter.fullVirtualSizeY / posConverter.realSizeY
 	local cursorY = cursorY - DraggedItem:GetParent():GetPlacementPlain().posY
 
@@ -392,45 +517,99 @@ function OnDndDragTo( params )
 		height = height + childrenPos[ i ].sizeY
 	end
 
-	DragTo = dragIndex
+	local dragTo = dragIndex
 	if cursorY < childrenPos[dragIndex].posY then
-		while DragTo > 1 and cursorY < childrenPos[DragTo].posY do
-			DragTo = DragTo - 1
+		while dragTo > 1 and cursorY < childrenPos[dragTo].posY do
+			dragTo = dragTo - 1
 		end
 	else
-		while DragTo < table.getn(BuildsTable) and cursorY > childrenPos[DragTo].posY + childrenPos[DragTo].sizeY do
-			DragTo = DragTo + 1
+		while dragTo < GetMenuBuildElementCnt(GetAssociateWithMenuClassName(DraggedItem)) and cursorY > childrenPos[dragTo].posY + childrenPos[dragTo].sizeY do
+			dragTo = dragTo + 1
 		end
 	end
-	table.insert( children, DragTo, table.remove( children, dragIndex ) )
+	MenuIndexDragTo = dragTo
+	SettingsIndexDragTo = getBuildIndex(GetAssociateWithMenuPosBuild(dragTo, GetAssociateWithMenuClassName(DraggedItem)))
+
+	table.insert( children, dragTo, table.remove( children, dragIndex ) )
 
 	for i, w in ipairs( children ) do
 		w:PlayMoveEffect( w:GetPlacementPlain(), childrenPos[i], 100, EA_MONOTONOUS_INCREASE )
 	end
 end
 
-function OnDndEnd( params )
-	if DragFrom ~= DragTo then
-		table.insert( BuildsTable, DragTo, table.remove( BuildsTable, DragFrom ) )
-		SaveBuildsTable()
-	end
-
-	DraggedItem = nil
-	DragFrom = nil
-	DragTo = nil
-
+function OnDndCancelled( params )
 	common.UnRegisterEventHandler( OnDndDragTo, "EVENT_DND_DRAG_TO" )
 	common.UnRegisterEventHandler( OnDndEnd, "EVENT_DND_DROP_ATTEMPT" )
-	common.UnRegisterEventHandler( OnDndEnd, "EVENT_DND_DRAG_CANCELLED" )
-	mission.DNDConfirmDropAttempt()
+	common.UnRegisterEventHandler( OnDndCancelled, "EVENT_DND_DRAG_CANCELLED" )
+	if DraggedItem then
+		DraggedItem:DNDConfirmDropAttempt()
+	end
+	
+	DraggedItem = nil
+	SettingsIndexDragFrom = nil
+	SettingsIndexDragTo = nil
+	MenuIndexDragFrom = nil
+	MenuIndexDragTo = nil
+end
+
+function ApplyChangePosition()
+	local removingItem = table.remove( BuildsTable, SettingsIndexDragFrom )
+	table.insert( BuildsTable, SettingsIndexDragTo, removingItem )
+	if not ListInClassMode then
+		removingItem = table.remove( menuGlobal, MenuIndexDragFrom )
+		table.insert( menuGlobal, MenuIndexDragTo, removingItem )
+	else
+		local subMenu = GetClassSubMenu(GetAssociateWithMenuClassName(DraggedItem))
+		removingItem = table.remove( subMenu, MenuIndexDragFrom )
+		table.insert( subMenu, MenuIndexDragTo, removingItem )
+	end
+end
+
+function OnDndEnd( params )
+	local backupSettings = table.clone(BuildsTable)
+	local someBroken = false
+	if SettingsIndexDragFrom ~= nil and SettingsIndexDragTo ~= nil 
+		and SettingsIndexDragTo <= GetTableSize(BuildsTable)
+		and SettingsIndexDragFrom > 0 and SettingsIndexDragTo > 0
+		and SettingsIndexDragFrom ~= SettingsIndexDragTo 
+	then
+		if pcall(ApplyChangePosition) then
+			SaveBuildsTable()
+		else
+			--был случай когда "залип" одиночный клик и затем как-то при тасканиях потерлись билды
+			--поэтому обернул проверками для сохранения данных
+			someBroken = true
+		end
+	end
+	
+	OnDndCancelled(params)
+	
+	if someBroken then
+		BuildsTable = backupSettings
+		onShowList(g_lastAoPanelParams)
+		onShowList(g_lastAoPanelParams)
+	end
 end
 
 ----------------------------------------------------------------------------------------------------
 
+function OnEventSecondTimer()
+	NotifyAboutLoadErrors()
+end
+
 function Init()
+	InitModSave()
+
+	common.RegisterEventHandler( onSlashCommandMetodSave, "EVENT_UNKNOWN_SLASH_COMMAND" )
+	
+
+	local lastListMode = userMods.GetGlobalConfigSection( "BM_lastListMode"..GlobalKeyPostfix )
+	ListInClassMode = lastListMode and lastListMode.value
+	ListButton:SetVal("button_label", userMods.ToWString( ListInClassMode and "Bc" or "B" )) 
+	
 	LoadBuildsTable()
 
-	DnD:Init( 527, ListButton, ListButton, true )
+	DnD.Init( ListButton, ListButton, true )
 
 	common.RegisterEventHandler( onInfoRequest, "SCRIPT_ADDON_INFO_REQUEST" )
 	common.RegisterEventHandler( onMemUsageRequest, "U_EVENT_ADDON_MEM_USAGE_REQUEST" )
@@ -441,17 +620,21 @@ function Init()
 
 	common.RegisterEventHandler( onAOPanelStart, "AOPANEL_START" )
 	common.RegisterEventHandler( onAOPanelLeftClick, "AOPANEL_BUTTON_LEFT_CLICK" )
+	common.RegisterEventHandler( onAOPanelRightClick, "AOPANEL_BUTTON_RIGHT_CLICK" )
 	common.RegisterEventHandler( onAOPanelChange, "EVENT_ADDON_LOAD_STATE_CHANGED" )
 
 	common.RegisterReactionHandler( onSaveBuild, "SaveBuildReaction" )
 	common.RegisterReactionHandler( onShowList, "ShowBuildsReaction" )
+	common.RegisterReactionHandler( RightClick, "RIGHT_CLICK" )
 	common.RegisterReactionHandler( onRenameCancel, "RenameCancelReaction" )
 	common.RegisterReactionHandler( onRenameAccept, "RenameBuildReaction" )
 	common.RegisterReactionHandler( onRenameFocus, "RenameFocusChanged" )
 	common.RegisterReactionHandler( onShowList, "WikiEscReaction" )
 
 	common.RegisterEventHandler( OnDndPick, "EVENT_DND_PICK_ATTEMPT" )
-
+	
+	common.RegisterEventHandler(OnEventSecondTimer, "EVENT_SECOND_TIMER")
+	
 	InitMenu()
 end
 

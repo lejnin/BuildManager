@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <WidgetEditLine>
-	<Name>WikiLinkEdit</Text>
+	<Name>WikiLinkEdit</Name>
 	<Priority>0</Priority>
 	<Placement>
 		<QuantumScale>false</QuantumScale>

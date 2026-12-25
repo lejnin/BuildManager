@@ -1,43 +1,50 @@
-<?xml version="1.0" encoding="UTF-8" ?>
+<?xml version="1.0" encoding="UTF-8"?>
 <UIAddon>
 	<Name>BuildManager</Name>
-	<localizedNameFileRef href="Texts/Name.txt" />
-	<localizedDescFileRef href="Texts/Desc.txt" />
+	<userAddonInfo>
+		<name href="name.txt"/>
+		<description href="desc.txt"/>
+		<license href=""/>
+		<sourceLink href="link.txt"/>
+		<supportLink href="link.txt"/>
+		<author>AnT</author>
+		<version>22</version>
+		<apiVersion>-1</apiVersion>
+		<buildTime>1796564492</buildTime>
+		<useCommonScripts>false</useCommonScripts>
+	</userAddonInfo>
 	<AutoStart>true</AutoStart>
 	<ScriptFileRefs>
-		<Item href="/Mods/SampleCommon/SampleAddonBase.lua" />
-		<Item href="LibDnD.lua" />
-		<Item href="Menu/Menu.lua" />
-		<Item href="BuildFunctions.lua" />
-		<Item href="ImportExport.lua" />
-		<Item href="Script.lua" />
+		<Item href="/Mods/SampleCommon/SampleAddonBase.lua"/>
+		<Item href="Libs/Chat.lua"/>
+		<Item href="LibDnD.lua"/>
+		<Item href="Menu/Menu.lua"/>
+		<Item href="BuildFunctions.lua"/>
+		<Item href="ImportExport.lua"/>
+		<Item href="Script.lua"/>
 	</ScriptFileRefs>
-	<MainFormId>Main</MainFormId>
-	<Forms>
-		<Item>
-			<Id>Main</Id>
-			<Form href="MainForm.(WidgetForm).xdb#xpointer(/WidgetForm)" />
-		</Item>
-	</Forms>
+	<Form href="MainForm.(WidgetForm).xdb#xpointer(/WidgetForm)"/>
 	<textsGroups>
 		<Item>
 			<groupName>eng</groupName>
-			<texts href="Texts/eng/Locale.(UIRelatedTexts).xdb#xpointer(/UIRelatedTexts)" />
+			<texts href="Texts/eng/Locale.(UIRelatedTexts).xdb#xpointer(/UIRelatedTexts)"/>
 		</Item>
 		<Item>
 			<groupName>rus</groupName>
-			<texts href="Texts/rus/Locale.(UIRelatedTexts).xdb#xpointer(/UIRelatedTexts)" />
+			<texts href="Texts/rus/Locale.(UIRelatedTexts).xdb#xpointer(/UIRelatedTexts)"/>
 		</Item>
 		<Item>
 			<groupName>fra</groupName>
-			<texts href="Texts/fra/Locale.(UIRelatedTexts).xdb#xpointer(/UIRelatedTexts)" />
+			<texts href="Texts/fra/Locale.(UIRelatedTexts).xdb#xpointer(/UIRelatedTexts)"/>
 		</Item>
 		<Item>
 			<groupName>ger</groupName>
-			<texts href="Texts/ger/Locale.(UIRelatedTexts).xdb#xpointer(/UIRelatedTexts)" />
+			<texts href="Texts/ger/Locale.(UIRelatedTexts).xdb#xpointer(/UIRelatedTexts)"/>
 		</Item>
 	</textsGroups>
-	<visObjects href="" />
-	<texts href="" />
-	<textures href="" />
+	<addon_name>BuildManager</addon_name>
+	<addon_date>1796564492</addon_date>
+	<addon_link>https://alloder.pro/files/file/117-buildmanager/</addon_link>
+	<localizedNameFileRef href="name.txt"/>
+	<localizedDescFileRef href="desc.txt"/>
 </UIAddon>

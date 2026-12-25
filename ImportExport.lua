@@ -1,11 +1,11 @@
 -- Import and export to/from external formats
 
 function ImportBuild( link )
-	return ImportWikiLink( link ) or ImportWikiLinkOld( link )
+	return ImportAlloderProLink( link ) or ImportWikiLink( link ) or ImportWikiLinkOld( link )
 end
 
-function ExportBuild( build )
-	return ExportWikiLink( build )
+function ExportBuild( build, aClassName )
+	return ExportAlloderProLink( build, aClassName ) or ExportWikiLink( build )
 end
 
 ----------------------------------------------------------------------------------------------------
@@ -29,7 +29,8 @@ local classIdTable = {
 	STALKER	= "8",
 	WARRIOR	= "1",
 	BARD	= "9",
-	ENGINEER = "10"
+	ENGINEER = "10",
+	WARLOCK = "11"
 }
 
 function tonumber26( s )
@@ -89,19 +90,162 @@ function ImportWikiLink( link )
 		local _, _, left, right = string.find( str, "(%a*)/(%a*)" )
 		left = tonumber26( left )
 		right = tonumber26( string.lower( right ) )
-
-		for i = 0, math.floor( size.columnsCount * size.rowsCount / 2 ) do
+		
+		for i = 1, math.floor( size.columnsCount * size.rowsCount / 2 ) do
 			if mod( left, 2 ) > 0 then
 				local p = indexToPos( -i )
 				build.fieldTalents[ FieldTalentKey( field, p.y, p.x ) ] = true
 			end
 			left = math.floor( left / 2 )
-
+		end
+		
+		for i = -1, math.floor( size.columnsCount * size.rowsCount / 2 ) do
 			if mod( right, 2 ) > 0 then
 				local p = indexToPos( i )
 				build.fieldTalents[ FieldTalentKey( field, p.y, p.x ) ] = true
+				--common.LogInfo( common.GetAddonName(), 'field = '..field..';;p.y = '..p.y..';;p.x = '..p.x..';; i='..i..';; right = '..right)
 			end
 			right = math.floor( right / 2 )
+		end
+
+	end
+
+	return build
+end
+
+local classMap = {
+	DRUID	= "d",
+	MAGE	= "m",
+	NECROMANCER	= "n",
+	PALADIN	= "t",
+	PRIEST	= "p",
+	PSIONIC	= "v",
+	STALKER	= "s",
+	WARRIOR	= "w",
+	BARD	= "b",
+	ENGINEER = "e",
+	WARLOCK = "l"
+}
+
+local alphabet32 = {}
+for i = 0, 31 do
+	alphabet32[i] = i < 10 and tostring(i) or string.char( string.byte( "a" ) + (i - 10) )
+end
+
+local function intToBits(value, bits)
+    -- returns a table of bits, most significant first.
+    bits = bits or math.max(1, select(2, math.frexp(value)))
+    local t = {} -- will contain the bits        
+    for b = bits, 1, -1 do
+        t[b] = math.fmod(value, 2)
+        value = math.floor((value - t[b]) / 2)
+    end
+    return table.concat(t)
+end
+
+-- encodes bit string into base32 string
+-- it does not checks string length, so caller should pass in correct amount of bits
+local function bitStringToBase32(bitString)
+	local encodedString = ''
+	local bitsPerChunk = 5
+	for from = 1, string.len(bitString), bitsPerChunk do
+		local chunk = string.sub(bitString, from, from + bitsPerChunk - 1)
+		local chunkValue = tonumber(chunk, 2)
+		encodedString = encodedString .. alphabet32[chunkValue]
+	end
+
+	return encodedString
+end
+
+local function base32ToBitString(encodedString)
+	local bitString = ''
+	local bitsPerChunk = 5
+	local len = string.len(encodedString)
+	for from = 1, string.len(encodedString) do
+		local chunk = string.sub(encodedString, from, from)
+		local chunkValue = tonumber(chunk, 32)
+		bitString = bitString .. intToBits(chunkValue, bitsPerChunk)
+	end
+	return bitString
+end
+
+local function GetClassTag(aClassName)
+	for i, v in pairs( clTable ) do
+		if aClassName == v then
+			return classMap[i]
+		end
+	end
+	return "error"
+end
+
+function ExportAlloderProLink( build, aClassName )
+	local site = 'https://alloder.pro/calc'
+	local link = site .. '#' .. GetClassTag(aClassName) .. "$"
+	--avatar.GetClass()
+	local bitString = ''
+	local size = avatar.GetBaseTalentTableSize()
+	for layer = 0, size.layersCount - 1 do
+		for line = 0, size.linesCount - 1 do
+			local rank = build.talents[ TalentKey( layer, line ) ]
+			bitString = bitString .. (
+					rank == 2 and '11' or
+					rank == 1 and '10' or
+					rank == 0 and '01' or
+								  '00'
+			)
+		end
+	end
+
+	local size = avatar.GetFieldTalentTableSize()
+	for field = 0, size.fieldsCount - 1 do
+		for row = 0, size.rowsCount - 1 do
+			for cell = 0, size.columnsCount - 1 do
+				if row ~= (size.rowsCount - 1) / 2 or cell ~= (size.columnsCount - 1) / 2 then -- skip center cell
+					bitString = bitString .. (build.fieldTalents[ FieldTalentKey( field, row, cell ) ] and "1" or "0")
+				end
+			end
+		end
+
+	end
+
+	return link .. bitStringToBase32(bitString) .. '::13ydj3'
+end
+
+function ImportAlloderProLink( link )
+	local build = { talents = {}, fieldTalents = {}, binding = {} }
+
+	local class, encodedString = string.match( link, "#(%a)$([0-9a-z]+)")
+
+	if not encodedString then
+		class, encodedString = string.match( link, "#(%a)%%24([0-9a-z]+)")
+		if not encodedString then
+			return nil
+		end
+	end
+
+	local bitString = base32ToBitString(encodedString)
+	local offset = 1
+
+	local size = avatar.GetBaseTalentTableSize()
+	for layer = 0, size.layersCount - 1 do
+		for line = 0, size.linesCount - 1 do
+			local rank = tonumber(string.sub(bitString, offset, offset+1), 2)
+			build.talents[ TalentKey( layer, line ) ] = rank > 0 and (rank - 1) or nil
+			offset = offset + 2
+		end
+	end
+
+	local size = avatar.GetFieldTalentTableSize()
+	for field = 0, size.fieldsCount - 1 do
+		for row = 0, size.rowsCount - 1 do
+			for cell = 0, size.columnsCount - 1 do
+				if row ~= (size.rowsCount - 1) / 2 or cell ~= (size.columnsCount - 1) / 2 then -- skip center cell
+					if string.sub(bitString, offset, offset) == '1' then
+						build.fieldTalents[ FieldTalentKey( field, row, cell ) ] = true
+					end
+					offset = offset + 1
+				end
+			end
 		end
 	end
 
@@ -127,19 +271,23 @@ function ExportWikiLink( build )
 	for field = 0, size.fieldsCount - 1 do
 		local left = 0
 		local right = 0
-		for i = math.floor( size.columnsCount * size.rowsCount / 2 ), 1, -1 do
+		for i = math.floor( size.columnsCount * size.rowsCount / 2 ), 2, -1 do
 				local lp = indexToPos( -i )
 				if build.fieldTalents[ FieldTalentKey( field, lp.y, lp.x ) ] then
 					left = left + 1
 				end
 				left = left * 2
-
+		end
+		
+		for i = math.floor( size.columnsCount * size.rowsCount / 2 ), 0, -1 do
 				local rp = indexToPos( i )
 				if build.fieldTalents[ FieldTalentKey( field, rp.y, rp.x ) ] then
 					right = right + 1
 				end
 				right = right * 2
+				--common.LogInfo( common.GetAddonName(), 'field = '..field..';;rp.y = '..rp.y..';;rp.x = '..rp.x..';; i='..i..';; right = '..right)
 		end
+
 
 		link = link .. "!" .. tostring26( left ) .. "/" .. string.upper( tostring26( right ) )
 	end

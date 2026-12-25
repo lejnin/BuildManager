@@ -20,8 +20,9 @@
 	<Enabled>true</Enabled>
 	<Variants>
 		<Item>
-			<TextFileRef href="ListButtonText.txt" />
+			<PushedOffset x="0" y="0" />
 			<Reaction>ShowBuildsReaction</Reaction>
+			<ReactionRightClick>RIGHT_CLICK</ReactionRightClick>
 		</Item>
 	</Variants>
 </WidgetButton>

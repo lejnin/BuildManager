@@ -20,3 +20,11 @@
 *.PDF	 diff=astextplain
 *.rtf	 diff=astextplain
 *.RTF	 diff=astextplain
+
+
+# Keep Allods files byte-for-byte, including mixed line endings and UTF-16 text.
+*.lua -text
+*.xdb -text
+*.txt -text
+*.bin binary
+*.tga binary

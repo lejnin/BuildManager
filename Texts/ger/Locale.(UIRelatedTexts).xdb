@@ -17,5 +17,85 @@
 			<name>link</name>
 			<resource href="link.txt" />
 		</Item>
+		<Item>
+			<name>start</name>
+			<resource href="start.txt" />
+		</Item>
+		<Item>
+			<name>end</name>
+			<resource href="end.txt" />
+		</Item>
+		<Item>
+			<name>NOT_EXIST_TALENTS</name>
+			<resource href="NOT_EXIST_TALENTS.txt" />
+		</Item>
+		<Item>
+			<name>NOT_ENOUGH_TALENTS</name>
+			<resource href="NOT_ENOUGH_TALENTS.txt" />
+		</Item>
+		<Item>
+			<name>NOT_ENOUGH_RUBY</name>
+			<resource href="NOT_ENOUGH_RUBY.txt" />
+		</Item>
+		<Item>
+			<name>saveMethod</name>
+			<resource href="saveMethod.txt" />
+		</Item>
+		<Item>
+			<name>saveLocal</name>
+			<resource href="saveLocal.txt" />
+		</Item>
+		<Item>
+			<name>saveGlobal</name>
+			<resource href="saveGlobal.txt" />
+		</Item>
+		<Item>
+			<name>addon</name>
+			<resource href="addon.txt" />
+		</Item>
+		<Item>
+			<name>undefine</name>
+			<resource href="undefine.txt" />
+		</Item>
+		<Item>
+			<name>currentSaveFormat</name>
+			<resource href="currentSaveFormat.txt" />
+		</Item>
+		<Item>
+			<name>saveGlobalHint</name>
+			<resource href="saveGlobalHint.txt" />
+		</Item>
+		<Item>
+			<name>inFight</name>
+			<resource href="inFight.txt" />
+		</Item>
+		<Item>
+			<name>startKeyBinding</name>
+			<resource href="startKeyBinding.txt" />
+		</Item>
+		<Item>
+			<name>endKeyBinding</name>
+			<resource href="endKeyBinding.txt" />
+		</Item>
+		<Item>
+			<name>clickAgain</name>
+			<resource href="clickAgain.txt" />
+		</Item>
+		<Item>
+			<name>bindToPanel</name>
+			<resource href="bindToPanel.txt" />
+		</Item>
+		<Item>
+			<name>learn</name>
+			<resource href="learn.txt" />
+		</Item>
+		<Item>
+			<name>startLearn</name>
+			<resource href="startLearn.txt" />
+		</Item>
+		<Item>
+			<name>endLearn</name>
+			<resource href="endLearn.txt" />
+		</Item>
 	</items>
 </UIRelatedTexts>
